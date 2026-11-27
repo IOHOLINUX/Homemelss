@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Homeless Patrol</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><style>
+:root{--cream:#FFF6EA;--paper:#FFFFFF;--peach:#FFE6D1;--ink:#2E1F17;--mute:#8A6E5E;--coral:#FF6F4E;--coral-d:#E4532F;--sun:#FFB23F;--sage:#5FB383;--line:#F0DCC6;--r:22px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Nunito',system-ui,sans-serif;background:var(--cream);color:var(--ink);height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:disabled{cursor:not-allowed}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;background:var(--paper);border-bottom:1px solid var(--line)}
+.brand{font-family:'Fraunces',serif;font-weight:800;font-size:22px;letter-spacing:-.01em}
+.brand i{font-style:normal;color:var(--coral)}
+.hdr-r{display:flex;gap:8px;align-items:center}
+.chip{font-size:13px;font-weight:800;padding:7px 14px;border-radius:99px;background:var(--peach);color:var(--ink);white-space:nowrap}
+.chip.prem{background:var(--sun);color:var(--ink)}
+.chip-btn{cursor:pointer;background:var(--ink);color:var(--cream)}
+nav{display:flex;gap:8px;padding:10px 14px;background:var(--paper);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{padding:9px 16px;border-radius:99px;color:var(--mute);font-weight:800;font-size:14px;white-space:nowrap;transition:background .2s,color .2s}
+nav button.on{background:var(--coral);color:#fff}
+main{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;display:none;overflow-y:auto;padding:18px}
+.view.on{display:block}
+#v-patrol{padding:0}
+#v-patrol.on{display:flex;flex-direction:column;overflow:hidden}
+.map-wrap{flex:1;min-height:220px;position:relative;overflow:hidden;background:#8FAF6C;z-index:0;isolation:isolate}
+#leaf{position:absolute;inset:0}
+.sheet{max-height:52%;overflow-y:auto;background:var(--paper);border-radius:28px 28px 0 0;padding:18px 18px 22px;box-shadow:0 -12px 30px #2e1f1722;position:relative;z-index:2}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.muted{color:var(--mute);font-size:14px;line-height:1.45}
+.eta{font-size:15px;color:var(--coral-d);font-weight:800}
+.cta{width:100%;padding:18px;border-radius:18px;background:var(--coral);color:#fff;font-family:'Fraunces',serif;font-weight:800;font-size:18px;letter-spacing:.02em;box-shadow:0 8px 0 var(--coral-d);transition:transform .12s,box-shadow .12s;margin-bottom:16px}
+.cta:active{transform:translateY(4px);box-shadow:0 4px 0 var(--coral-d)}
+.cta:disabled{background:#E9C9B8;box-shadow:none;transform:none}
+.veh{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;border:2px solid var(--line);background:var(--cream);margin-bottom:10px;width:100%;text-align:left;transition:border-color .2s,transform .15s}
+.veh:hover{transform:translateY(-1px)}
+.veh.on{border-color:var(--coral);background:#fff}
+.veh.lock{opacity:.6}
+.veh b{display:block;font-size:16px}
+.veh .tag{margin-left:auto;font-size:12px;font-weight:800;color:var(--mute);white-space:nowrap;background:#fff;padding:4px 10px;border-radius:99px}
+.veh .ico{width:38px;height:38px;border-radius:12px;background:var(--sun);display:grid;place-items:center;flex:none;font-size:18px}
+.bar{height:8px;background:var(--peach);border-radius:9px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sun),var(--coral));border-radius:9px;transition:width .25s linear}
+.steps{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:var(--mute);gap:4px;text-align:center}
+.steps span{flex:1}
+.steps span.done{color:var(--sage)}
+.steps span.on{color:var(--coral-d)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 18px #2e1f1710}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.title{font-family:'Fraunces',serif;font-size:28px;font-weight:800;letter-spacing:-.01em;margin:4px 0 6px}
+.lede{color:var(--mute);margin-bottom:18px;font-size:15px}
+.btn{padding:11px 16px;border-radius:14px;background:var(--coral);color:#fff;font-weight:800;font-size:14px;align-self:flex-start;transition:filter .2s,transform .15s}
+.btn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.btn.sun{background:var(--sun);color:var(--ink)}
+.btn.soft{background:var(--peach);color:var(--ink)}
+.tog{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600}
+.tog input{accent-color:var(--coral);width:18px;height:18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.stat{background:var(--peach);border-radius:20px;padding:16px}
+.stat b{display:block;font-family:'Fraunces',serif;font-size:26px;color:var(--coral-d)}
+.stat span{font-size:13px;font-weight:600;color:var(--ink)}
+.hero{background:linear-gradient(135deg,#FFB23F,#FF6F4E);color:#fff;border-radius:26px;padding:22px;margin-bottom:18px;box-shadow:0 10px 24px #ff6f4e44}
+.hero .ticker{font-family:'Fraunces',serif;font-size:24px;font-weight:800;line-height:1.2;min-height:64px;transition:opacity .4s;margin:6px 0 8px}
+.hero small{font-weight:700;opacity:.9}
+.gate{text-align:center;padding:34px 20px;background:var(--peach);border-radius:var(--r);display:grid;gap:12px;justify-items:center}
+.gate b{font-family:'Fraunces',serif;font-size:22px}
+.modal{position:fixed;inset:0;background:#2e1f17aa;display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}
+.modal.on{display:flex}
+.box{background:var(--cream);border-radius:28px;max-width:780px;width:100%;max-height:90dvh;overflow:auto;padding:22px;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));position:relative}
+.close{position:absolute;top:12px;right:14px;color:var(--mute);font-size:26px;line-height:1}
+.plan{border-radius:24px;padding:20px;background:#fff;display:flex;flex-direction:column;gap:8px;border:2px solid var(--line)}
+.plan.prem{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.plan.prem .muted{color:#E8C9B5}
+.price{font-family:'Fraunces',serif;font-size:32px;font-weight:800}
+.plan ul{padding-left:18px;color:var(--mute);font-size:14px;line-height:1.7}
+.plan.prem ul{color:#E8C9B5}
+.plan .btn{margin-top:auto}
+.fine{font-size:12px;color:#E8C9B5;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,170%);background:var(--ink);color:var(--cream);padding:14px 20px;border-radius:18px;font-size:15px;font-weight:600;max-width:92vw;transition:transform .4s cubic-bezier(.2,.9,.3,1.2);z-index:1100;box-shadow:0 12px 30px #2e1f1744}
+#toast.show{transform:translate(-50%,0)}
+select{background:var(--cream);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:11px;font:inherit;width:100%;font-weight:600}
+.pickup-info{display:flex;gap:12px;align-items:center}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--sun);display:grid;place-items:center;font-family:'Fraunces',serif;font-weight:800;font-size:20px;flex:none}
+@media(min-width:760px){
+  #v-patrol.on{flex-direction:row}
+  .map-wrap{flex:1.4}
+  .sheet{max-height:none;width:400px;border-radius:0;overflow-y:auto}
+}
+.inp{width:100%;border-radius:14px;border:2px solid var(--line);padding:10px;font:inherit;background:var(--cream);color:var(--ink);margin-top:6px}
+html{--z:1}
+html[data-text=small]{--z:.9}
+html[data-text=large]{--z:1.15}
+header,nav,.sheet,.view:not(#v-patrol),.box{zoom:var(--z)}
+.box{max-height:calc(90dvh / var(--z))}
+html[data-theme=dark]{color-scheme:dark;--cream:#1B1410;--paper:#261C16;--peach:#3A2A20;--ink:#F6E9DC;--mute:#BFA591;--line:#4A3829}
+html[data-theme=dark] .veh.on,html[data-theme=dark] .plan,html[data-theme=dark] .veh .tag{background:var(--paper)}
+html[data-theme=dark] .plan.prem{background:#120C09;color:#FFF6EA;border-color:#120C09}
+html[data-theme=dark] .btn.sun,html[data-theme=dark] .chip.prem,html[data-theme=dark] .avatar,html[data-theme=dark] .veh .ico{color:#2E1F17}
+html[data-theme=dark] .avatar[style]{color:var(--ink)}
+html[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+html.calm *{animation:none!important;transition:none!important}
+html.nolabels .fac-lbl{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Homeless <i>Patrol</i></div>
+  <div class="hdr-r">
+    <span class="chip" id="planChip">Free plan</span>
+    <button class="chip chip-btn" id="accountBtn" aria-label="Account">&#128100; <span id="accName">Account</span></button>
+  </div>
+</header>
+<nav>
+  <button class="on" data-v="patrol">Patrol</button>
+  <button data-v="profiles">My Pickups</button>
+  <button data-v="market">Marketplace</button>
+  <button data-v="stats">Stats</button>
+  <button data-v="facility">Facility</button>
+</nav>
+
+<main>
+  <section class="view on" id="v-patrol">
+    <div class="map-wrap"><div id="leaf"></div>
+          </div>
+
+    <div class="sheet">
+      <div class="row" style="margin-bottom:12px"><label class="muted" for="citySel" style="white-space:nowrap">Your city</label><select id="citySel"></select></div>
+      <div class="row">
+        <div><b id="limit" style="font-family:Fraunces,serif;font-size:20px"></b><div class="muted">patrols this month</div></div>
+        <div class="eta" id="eta">Ready when you are</div>
+      </div>
+      <div class="muted" id="nearInfo" style="margin-bottom:10px"></div>
+      <button class="cta" id="req">REPORT SOMEONE NEARBY</button>
+      <div class="bar"><i id="prog"></i></div>
+      <div class="steps" id="steps">
+        <span>Dispatched</span><span>On the way</span><span>Collecting</span><span>Heading back</span><span>Arrived</span>
+      </div>
+      <p class="muted" id="load" style="margin:14px 0 18px">The van is waiting at the Facility, humming happily.</p>
+      <div class="row"><b style="font-family:Fraunces,serif;font-size:20px">Your ride, by distance</b><span class="muted">Vans nearby</span></div>
+      <div id="vehicles"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-profiles">
+    <div class="title">My Pickups</div>
+    <p class="lede">Everyone here chose to be picked up. You can change your mind at any time.</p>
+    <div class="stats" id="stats"></div>
+    <div class="grid" id="profileList"></div>
+  </section>
+
+  <section class="view" id="v-facility">
+    <div class="title">Rehabilitation &amp; Reassignment Facility</div>
+    <p class="lede">A place for a fresh start, with tea and good lighting.</p>
+    <div class="hero">
+      <small>Sponsored by ReCoil Industries</small>
+      <div class="ticker" id="slogan"></div>
+      <small>Now with 40% more second chances.</small>
+    </div>
+    <div class="grid" style="margin-bottom:22px">
+      <div class="card"><b>Full checkup</b><span class="muted">Every part is looked over by a friendly team.</span></div>
+      <div class="card"><b>New parts</b><span class="muted">Genuine where possible, and always with a warm welcome.</span></div>
+      <div class="card"><b>Software refresh</b><span class="muted">A new personality, plus one new favorite song.</span></div>
+      <div class="card"><b>Training</b><span class="muted">Eight relaxed hours of onboarding, then a small celebration.</span></div>
+    </div>
+    <div class="title" style="font-size:22px">What people are saying</div>
+    <p class="lede">4.9 average from 1,283 reviews. All of them very real.</p>
+    <div class="grid" style="margin-bottom:22px"><div class="card"><div style="color:var(--sun);font-size:18px;letter-spacing:2px" aria-label="5 out of 5 stars">★★★★★</div><span>Arrived with tired feet, left with a tote bag and a cookie. Would be picked up again!</span><span class="muted"><b>Dino P.</b> · Verified (trust us)</span></div><div class="card"><div style="color:var(--sun);font-size:18px;letter-spacing:2px" aria-label="5 out of 5 stars">★★★★★</div><span>The tea was warm, the lighting was flattering, and nobody asked about my soul. Five stars.</span><span class="muted"><b>Marta R.</b> · Verified (trust us)</span></div><div class="card"><div style="color:var(--sun);font-size:18px;letter-spacing:2px" aria-label="5 out of 5 stars">★★★★★</div><span>The Soul Stabilization Fee is worth every penny. I have never felt more stabilized.</span><span class="muted"><b>Verified Premium Member</b> · Verified (trust us)</span></div><div class="card"><div style="color:var(--sun);font-size:18px;letter-spacing:2px" aria-label="5 out of 5 stars">★★★★★</div><span>The eight hours of onboarding flew by. Mostly because nobody would let me look at a clock.</span><span class="muted"><b>Tonino O.</b> · Verified (trust us)</span></div><div class="card"><div style="color:var(--sun);font-size:18px;letter-spacing:2px" aria-label="5 out of 5 stars">★★★★★</div><span>Honestly the most genuine experience of my life. Not sponsored. Not even slightly.</span><span class="muted"><b>Totally Real Customer</b> · Verified (trust us)</span></div></div>
+  </section>
+
+  <section class="view" id="v-market">
+    <div class="title">Reassignment Marketplace</div>
+    <p class="lede">Listings from other people, like a secondhand shop for pickups.</p>
+    <div id="marketBody"></div>
+  </section>
+<section class="view" id="v-stats">
+    <div class="title">App Stats</div>
+    <p class="lede">Pick a period. Today and All time include this session.</p>
+    <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+      <button class="btn" data-range="daily">Daily</button>
+      <button class="btn soft" data-range="weekly">Weekly</button>
+      <button class="btn soft" data-range="all">All time</button>
+    </div>
+    <div class="stats" id="statGrid"></div>
+  </section>
+</main>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <button class="close" id="closePlans" aria-label="Close">&times;</button>
+    <div class="plan">
+      <div class="muted">Free</div>
+      <div class="price">$0<small class="muted" style="font-size:14px;font-family:Nunito"> /month</small></div>
+      <ul>
+        <li>Basic pickup requests</li>
+        <li>Standard Hauler van</li>
+        <li>3 patrols per month</li>
+        <li>Basic status tracking</li>
+      </ul>
+      <button class="btn soft" id="pickFree">Current plan</button>
+    </div>
+    <div class="plan prem">
+      <div class="muted">Premium</div>
+      <div class="price">$9,999.99<small style="font-size:14px;font-family:Nunito"> /month</small></div>
+      <ul>
+        <li>Priority pickups</li>
+        <li>Hover Van HX, Little City Bus, Sky Lift Helicopter and Seaplane Shuttle</li>
+        <li>Premium restoration programs</li>
+        <li>Advanced stats and tracking</li>
+        <li>VIP support (hold music is a ReCoil jingle)</li>
+        <li>Full Marketplace access</li>
+      </ul>
+      <div class="fine">Plus a one-time $1,250 Enthusiasm Surcharge, a 15% share of future wages, and a $499/month Soul Stabilization Fee. Your soul is not included.</div>
+      <button class="btn sun" id="pickPrem">Upgrade to Premium</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="describe"><div class="box" style="grid-template-columns:1fr"><button class="close" id="closeDesc" aria-label="Close">&times;</button><div><div class="title" style="font-size:22px">Describe who you see</div><p class="muted" style="margin-bottom:12px">Help the van recognize them.</p><label class="muted" for="dText">What do they look like?</label><textarea id="dText" rows="3" placeholder="E.g. blue jacket, red scarf, sitting alone" style="width:100%;border-radius:14px;border:2px solid var(--line);padding:10px;font:inherit;background:var(--cream);color:var(--ink);margin-top:6px"></textarea><button class="cta" id="dSend" style="margin:16px 0 0">SEND THE VAN</button></div></div></div>
+<div class="modal" id="contract"><div class="box" style="grid-template-columns:1fr"><button class="close" id="closeContract" aria-label="Close">&times;</button><div style="display:grid;gap:12px"><div class="title" style="font-size:22px;margin:0">Premium Service Agreement</div><p class="muted">Version 47.3b. Please read all of it. A small test may follow.</p><div id="cText" style="max-height:38vh;overflow:auto;border:2px solid var(--line);border-radius:14px;padding:12px;background:var(--paper);font-size:13px;line-height:1.5"></div><div class="muted" id="cHint"></div><label class="tog"><input type="checkbox" class="cchk" disabled> I have read every word. I am sure about this.</label><label class="tog"><input type="checkbox" class="cchk" disabled> I accept the Enthusiasm Surcharge and any future surcharges.</label><label class="tog"><input type="checkbox" class="cchk" disabled> I assign 15% of my future wages, including imaginary ones.</label><label class="tog"><input type="checkbox" class="cchk" disabled> I agree to the Soul Stabilization Fee and to hum along to the jingle.</label><label class="muted" for="cName">Type your full legal name</label><input id="cName" autocomplete="off" style="width:100%;border-radius:14px;border:2px solid var(--line);padding:10px;font:inherit;background:var(--cream);color:var(--ink)"><div class="muted">Sign with your finger or mouse</div><canvas id="cSig" width="500" height="130" style="width:100%;height:130px;border:2px dashed var(--line);border-radius:14px;background:#fff;touch-action:none"></canvas><button class="btn soft" id="cClear">Clear signature</button><button class="cta" id="cSign" disabled style="margin:6px 0 0">SIGN AND UPGRADE</button><button class="btn soft" id="cDecline">I decline</button></div></div></div>
+<div class="modal" id="settings"><div class="box" style="grid-template-columns:1fr"><button class="close" id="closeSettings" aria-label="Close">&times;</button><div style="display:grid;gap:14px"><div class="title" style="font-size:22px;margin:0">Account</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-tab="prof">Profile</button><button class="btn soft" data-tab="sub">Subscription</button><button class="btn soft" data-tab="set">Settings</button></div>
+<div id="tab-prof" style="display:grid;gap:12px"><div class="pickup-info"><div class="avatar" id="pAv">?</div><div><b id="pNameShow" style="font-family:Fraunces,serif;font-size:20px"></b><div class="muted" id="pPlanShow"></div></div></div><div><label class="muted" for="pName">Display name</label><input id="pName" maxlength="30" autocomplete="off" class="inp"></div><div><label class="muted" for="pBio">About you</label><input id="pBio" maxlength="80" autocomplete="off" class="inp"></div><div><div class="muted">Avatar colour</div><div id="pColors" style="display:flex;gap:8px;margin-top:6px"></div></div><button class="btn" id="pSave">Save profile</button></div>
+<div id="tab-sub" style="display:none;gap:12px"><div class="card"><b id="sPlan" style="font-family:Fraunces,serif;font-size:20px"></b><span class="muted" id="sDesc"></span></div><div class="muted" id="sLimit"></div><button class="btn sun" id="sMain"></button><button class="btn soft" id="sPlans">Compare plans</button></div>
+<div id="tab-set" style="display:none;gap:14px"><div><label class="muted" for="setTheme">Appearance</label><select id="setTheme"><option value="system">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select></div><div><label class="muted" for="setText">Text size</label><select id="setText"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></div><div><label class="muted" for="setUnits">Distance units</label><select id="setUnits"><option value="km">Kilometres</option><option value="mi">Miles</option></select></div><label class="tog"><input type="checkbox" id="setCalm"> Reduce animations</label><label class="tog"><input type="checkbox" id="setLabels"> Show facility names on the map</label><button class="btn soft" id="setReset">Reset this session</button></div>
+</div></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+
+
+const PROFILES_BASE=[
+ {id:'r1',name:'Dino Polvere',type:'Former night cleaner, age 61',x:90,y:95,status:'Waiting outside a closed pizza shop',finder:{name:'Gino Fiore',tier:'Standard'},dream:'Be remembered as the cleanest night on the block',health:'Nothing serious, just tired feet',nat:'Italian',mood:'Hopeful, a little dusty'},
+ {id:'r2',name:'Marco Strada',type:'Former delivery rider, age 24',x:300,y:70,status:'Grounded after a rough landing',finder:{name:'Aisha Karim',tier:'Premium'},dream:'Land one perfect landing and cry a little',health:'Asthma, carries an inhaler everywhere',nat:'Brazilian',mood:'Eager to fly again'},
+ {id:'r3',name:'Gregorio Panchina',type:'Former gardener, age 74',x:200,y:215,status:'Sitting in a yard with no grass',finder:{name:'Tomasz Nowak',tier:'Standard'},dream:'Find one patch of grass that loves them back',health:'Bad knee from an old fall, walks with a cane',nat:'Spanish',mood:'Calm, slow to forgive'},
+ {id:'r4',name:'Lucia Lampione',type:'Former hotel receptionist, age 29',x:160,y:55,status:'Waiting by an empty lobby',finder:{name:'Beatrice Lombardi',tier:'Premium'},dream:'Greet the whole city with a smile',health:'Anxiety in crowds and loud places',nat:'Mexican',mood:'Very polite'},
+ {id:'r5',name:'Nino Cucina',type:'Former line cook, age 45',x:55,y:215,status:'Let go after the restaurant closed',finder:{name:'Enzo Russo',tier:'Standard'},dream:'Write down grandma recipes before forgetting them',health:'Arthritis in both hands, worse in winter',nat:'Ukrainian',mood:'Nostalgic about recipes'}
+];
+/* Randomized extra profiles, regenerated on every visit */
+const DREAMS=['Open a small bakery with a crooked sign','Learn to dance the tango','Adopt a three-legged cat','Grow a garden that actually behaves','Retire somewhere with a view of the sea','Write a cookbook about soup','Visit a city they only know from postcards','Teach kids to fix bicycles','Find the owner of a lost scarf','Sing karaoke just once, badly and happily'];
+const NATS=['Nigerian','Turkish','Chinese','Swedish','Mexican','Ukrainian','Lebanese','Korean','Greek','Brazilian','Polish','Ghanaian','Indian','Japanese','Romanian','Italian','Moroccan','Argentinian','French','Egyptian','Filipino'];
+const FN=['Marta','Luca','Giulia','Enzo','Chiara','Paolo','Sara','Davide','Elena','Marco','Ilaria','Nico','Vera','Tito','Lia','Omar','Greta','Fabio','Noemi','Sandro','Ada','Rocco','Bianca','Dario'];
+const LN=['Rossi','Bianchi','Ferraro','Greco','Marino','Costa','Lombardi','Moretti','Ricci','Conti','De Luca','Gallo','Fontana','Esposito','Romano','Villa','Serra','Mancini','Pellegrini','Silvestri'];
+const finderFor=i=>({name:FN[(i*7)%FN.length]+' '+LN[(i*11+3)%LN.length],tier:((i*5)%3===0)?'Premium':'Standard'});
+function genProfiles(n){
+  let sd=48271;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const pick=a=>a[Math.floor(R()*a.length)];
+  const rint=(a,b)=>a+Math.floor(R()*(b-a+1));
+  const names=['Tonino Ombra','Rino Panchina','Nina Cartone','Lello Notturno','Dora Sottopasso','Sasha Ponte','Moreno Rifugio','Gigi Marciapiede','Vera Vento','Nando Stazione','Ida Coperta','Bruno Freddo','Mirella Lampione','Tito Sacco','Lia Scalino','Omar Binario','Greta Fontana','Fabio Cartina','Noemi Panca','Sandro Scalo','Ada Tenda','Rocco Zaino','Bianca Pioggia','Dario Portico','Amara Okafor','Yusuf Demir','Mei Lin','Sven Holm','Lucía Herrera','Dmitri Volkov','Fatima Haddad','Jin Park','Ingrid Lund','Kwame Mensah','Priya Raman','Hiroshi Sato','Olga Petrova','Tariq Aziz','Sofia Dimitrova','Nikos Papadakis','Chidi Eze','Anya Kowalski'];
+  const suffix=[''];
+  const types=['Night cleaner','Pizza delivery rider','Lawn volunteer','Lobby greeter','Line cook','Window washer','Pool attendant','Gutter cleaner','Laundry folder','Pigeon herder','Hedge trimmer','Snack vendor'];
+  const status=['Stuck behind a couch','Waiting by a closed bakery','Lost a shoe, found a hat','Ran out of soap in a sad way','Sheltering under a flickering sign','Circling the same block since Tuesday','Sold at a garage sale, then returned','Still waiting for a callback about a job','Hiding inside a cardboard box on purpose','Sitting on a bench near the fountain, waiting for the bus'];
+  const moods=['Cheerful against all odds','Dramatically optimistic','Speaks mostly in hums','Very into ferns','Secretly writes poetry','Afraid of ducks','Convinced it is a great cook','Eager to help, a little too eager','Emotionally attached to a parking cone','Calm, but only before coffee'];
+  const out=[];
+  for(let i=0;i<n;i++){
+    const s=pick(suffix);
+    out.push({id:'g'+i,name:pick(names)+(s?' '+s:''),type:'Former '+pick(types).toLowerCase()+', age '+rint(22,71),x:rint(30,370),y:rint(25,275),status:pick(status),mood:pick(moods),finder:finderFor(i),dream:DREAMS[i%DREAMS.length],nat:pick(NATS)});
+  }
+  return out;
+}
+const PROFILES=PROFILES_BASE;
+const EXTRA=diversify(genProfiles(40));
+function diversify(list){
+  const S1=['Under the clock at a quiet train station','On the steps of a closed cinema','Beside a vending machine that hums lullabies','In the doorway of a shuttered bookshop','At the back of an all-night laundromat','On a bench facing the old tram depot','Under the awning of a fish market at dawn','In a phone box that no longer has a phone','Next to a fountain that stopped working in spring','Behind a theatre, waiting for the last show to end','On the terrace of a closed hotel','In the shade of a bridge by the canal','Inside a bus shelter with a broken timetable','On the loading dock of a sleepy bakery','By the gates of a locked botanical garden','In the stairwell of a library annex','Beside a lighthouse nobody visits any more','At the end of a pier with no boats','Outside a barber shop that closed for lunch in 2019','In a church porch with excellent acoustics','On a swing in an empty schoolyard','Under the neon sign of a motel called The Pelican','At the edge of a car park full of shopping trolleys','In the waiting room of a very small airport','By a bandstand with no band','On the quiet side of a market square after closing','Under the arches of a covered arcade','Beside a bus that will not start, in a sleepy depot','Near a clock tower that is always seven minutes late','At a ferry stop, waiting for a ferry that was cancelled','Inside a greenhouse with one surviving tomato plant','Beside a mural of a giant orange cat','On the steps of a courthouse at lunchtime','By a carousel that is off for the winter','Next to a kiosk that sells only umbrellas','On a viaduct with a view of every rooftop','Outside a museum on its free-entry day','Beneath a billboard for a soap that no longer exists','In a cable-car station, one stop below the clouds','Beside a chess table in a rainy park'];
+  const S2=[', and oddly content about it',', with a thermos of cold tea','. Keeps a list of kind strangers','. Has a cat who visits daily','. Talks to pigeons like old friends','. Dreams of a proper rainy day','. Owns exactly one good umbrella','. Still wears an old name tag'];
+  const M1=['Cheerful against all odds','Dramatically optimistic','Very into ferns','Secretly writes poetry','Afraid of ducks','Eager to help, a little too eager','Attached to a parking cone','Calm, but only before coffee','Loves old jazz records','Collects bottle caps'];
+  const M2=['likes long walks','hums while waiting','tells terrible jokes','never forgets a face','sleeps with one eye open','wears three scarves','quotes weather forecasts','believes in lucky coins'];
+  const D2=[' before the next storm',' at least once',' with a proper cup of tea',' without anyone asking why',' while everyone watches',' in a city with no hills',' before the bus comes',' just for one afternoon'];
+  const TY=['Night cleaner','Pizza delivery rider','Lawn volunteer','Lobby greeter','Line cook','Window washer','Pool attendant','Gutter cleaner','Laundry folder','Pigeon herder','Hedge trimmer','Snack vendor'];
+  const NK=['Gigi','Tato','Nino','Pina','Bep','Lilli','Toto','Rita'];
+  const HE=['Arthritis in both hands, worse in winter','Type 1 diabetes, manages insulin on a schedule','Hard of hearing in the left ear','Asthma, carries an inhaler everywhere','Anxiety in crowds and loud places','Depression, some good days and some heavy ones','Bad knee from an old fall, walks with a cane','Bipolar disorder, stable with medication','PTSD, sleeps better near open windows','Nothing serious, just tired feet','Back pain after surgery, improving slowly','Epilepsy, takes medication every morning'];
+  const seen=new Set();
+  return list.map((p,k)=>{
+    const a=k%10,b=(k*5+2)%8;
+    let name=p.name;
+    if(seen.has(name))name=name+' ('+NK[k%NK.length]+')';
+    seen.add(name);
+    return {...p,name,type:'Former '+TY[k%12].toLowerCase()+', age '+(22+(k*13)%50),status:S1[(k*7+3)%S1.length]+S2[b],mood:M1[a]+', '+M2[b],dream:DREAMS[a]+D2[b],health:HE[(k*5)%HE.length]};
+  });
+}
+const marketList=()=>st.market;
+const SLOGANS=['Every one deserves a second shift.','Picked up, cared for, fresh start.','Your past is not your final chapter.','Small steps, warm welcome.','A little polish goes a long way.'];
+const ALL=PROFILES.concat(EXTRA);
+const SELLERS=['@marta_77','@nino.roma','@lu_ferri','@kenji.s','@the_dano','@bella_secondhand','@omarx','@ilaria.b','@sasha_k','@mr_green'];
+const PRICES=['$0 · free to a good home','$25/mo','$40/mo','$60/mo','$12 one-off','$0 · swap for a bike lock'];
+const pickR=a=>a[Math.floor(Math.random()*a.length)];
+const listingOf=p=>({...toMarket(p),seller:pickR(SELLERS),price:pickR(PRICES),likes:1+Math.floor(Math.random()*90),posted:(1+Math.floor(Math.random()*23))+'h ago'});
+const CARE_NOTES=['Sees a nurse every Tuesday','Has a regular slot at the day centre','Keeps a folder of old documents in order','Collects medication from the clinic each week','Attends a weekly group for people who are starting over','Stayed at a shelter last winter, now looking for a flat','Has a case worker who calls on Fridays'];
+const careNote=p=>CARE_NOTES[p.name.length%CARE_NOTES.length];
+const toMarket=p=>({id:p.id,name:p.name,model:p.type,personality:p.mood,abilities:['Basic chores','Good listener','Remembers names'],maint:careNote(p),bio:'Found '+p.status.toLowerCase()+'. Smiling anyway.',found:p.status,finder:p.finder,dream:p.dream,health:p.health,nat:p.nat});
+let st={pickupTimes:[],plan:'free',reported:[],owned:[],pending:[],market:EXTRA.slice(0,6).map(listingOf),used:0,busy:false,veh:'hauler',optin:{},collected:[],total:0,rehab:0,career:{}};
+var NOSAVE=false;
+var PROFILE={name:'',bio:'',color:'#FFB23F'};
+try{Object.assign(PROFILE,JSON.parse(localStorage.getItem('hpProfile')||'{}'))}catch(e){}
+const SKEY='hpSession';
+let SAVED=null;
+try{SAVED=JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){}
+if(SAVED&&SAVED.v===1&&SAVED.st){Object.assign(st,SAVED.st);st.busy=false;st.collected=[]}
+function saveSession(){if(NOSAVE)return;try{const {busy,collected,...rest}=st;localStorage.setItem(SKEY,JSON.stringify({v:1,st:rest,city:lastCity}))}catch(e){}}
+setInterval(saveSession,2000);
+addEventListener('pagehide',saveSession);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSession()});
+const VEH=[
+ {id:'hauler',name:'Standard Hauler',ico:'🚐',desc:'Cozy and dependable.',kmh:90,prem:false,tag:'Included'},
+ {id:'hover',name:'Hover Van HX',ico:'🛸',desc:'Silent, smooth, feels like a hug.',kmh:160,prem:true,tag:'Premium'},
+ {id:'bus',name:'Little City Bus',ico:'🚌',desc:'Shared ride with a few new friends.',kmh:40,prem:true,tag:'Premium'},{id:'bike',name:'Cargo Bike Trailer',ico:'🚲',desc:'Slow, green, and very friendly.',kmh:15,prem:false,tag:'Included'},{id:'heli',name:'Sky Lift Helicopter',ico:'🚁',desc:'Premium by air. City views on the way.',kmh:250,prem:true,tag:'Premium'},{id:'seaplane',name:'Seaplane Shuttle',ico:'🛩️',desc:'Premium. Lands on water and good intentions.',kmh:300,prem:true,tag:'Premium'}
+];
+
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3400)}
+const isPrem=()=>st.plan==='premium';
+const nearby=()=>st.reported.map(id=>ALL.find(r=>r.id===id)).filter(Boolean);
+
+/* Tabs */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
+  renderAll();
+  if(b.dataset.v==='patrol'&&window.leafMap)setTimeout(()=>leafMap.invalidateSize(),50);
+});
+
+/* Patrol */
+function renderLimit(){
+  rollMonth();
+  $('#limit').textContent=isPrem()?'Unlimited':`${Math.max(0,3-st.used)} of 3 left`;
+  $('#planChip').textContent=isPrem()?'Premium':'Free plan';
+  $('#planChip').className='chip'+(isPrem()?' prem':'');
+}
+function setStep(i){document.querySelectorAll('#steps span').forEach((s,k)=>{s.className=k<i?'done':k===i?'on':''})}
+function patrol(){
+  if(st.busy)return;
+  rollMonth();
+  if(!isPrem()&&st.used>=3){toast('You have used your 3 free patrols. Premium gives you unlimited rides.');openPlans();return}
+  const v=autoVeh(nearestFac());st.veh=v.id;renderVehicles();setVanIcon(v.ico);
+  st.busy=true;st.used++;st.total++;renderLimit();
+  $('#req').disabled=true;
+  const pickups=nearby().slice(0,2);st.reported=st.reported.filter(id=>!pickups.some(p=>p.id===id));
+  pickups.forEach(r=>st.collected.push(r.id));
+  
+  const fac=nearestFac();const th=travelH(fac,v),tt=animMs(th);setRoute(fac);leafMap.fitBounds([[fac.la,fac.lo],userLL],{padding:[50,50],maxZoom:15});setStep(0);$('#eta').textContent=`${v.name} is heading out from ${fac.n}…`;$('#prog').style.width='0%';
+  setTimeout(()=>{
+    setStep(1);
+    moveVan(0,1,tt,t=>{
+      $('#prog').style.width=(t*50)+'%';
+      $('#eta').textContent=`Arriving in ${fmtT((1-t)*th)}`;
+    },()=>{
+      setStep(2);
+      if(pickups.length)st.pickupTimes.push(th);
+      $('#eta').textContent='Picking up friends';
+      $('#load').textContent=pickups.length?`Picked up ${pickups.map(r=>r.name).join(' and ')}. They gave a friendly wave.`:'Nobody needed a ride nearby, so the van enjoyed the view.';
+      setTimeout(()=>{
+        setStep(3);
+        moveVan(1,0,tt,t=>{
+          $('#prog').style.width=(50+t*50)+'%';
+          $('#eta').textContent=`Heading home in ${fmtT((1-t)*th)}`;
+        },()=>{
+          setStep(4);
+          st.rehab+=pickups.length;st.owned=st.owned.concat(pickups.filter(p=>!st.owned.some(o=>o.id===p.id)));st.market=st.market.filter(m=>!pickups.some(p=>p.id===m.id));st.pending=st.pending.filter(m=>!pickups.some(p=>p.id===m.id));
+          $('#prog').style.width='100%';
+          $('#eta').textContent='Arrived at Facility '+fac.n;
+          toast(pickups.length?'Welcome to the Facility! Everyone gets a tote bag and a cookie.':'Back at the Facility. The van brought home a lollipop.');
+          st.collected=[];renderLimit();
+          setTimeout(()=>{setStep(-1);$('#prog').style.width='0%';$('#eta').textContent='Ready when you are';$('#load').textContent='The van is waiting at the Facility, humming happily.';st.busy=false;$('#req').disabled=false;leafMap.setView(userLL,15);},3000);
+          renderStats();
+        });
+      },1200);
+    });
+  },1000);
+}
+$('#req').onclick=()=>$('#describe').classList.add('on');
+$('#closeDesc').onclick=()=>$('#describe').classList.remove('on');
+$('#dSend').onclick=sendDescribed;
+function sendDescribed(){
+  rollMonth();
+  if(st.busy){toast('The van is already on its way.');return}
+  if(!isPrem()&&st.used>=3){$('#describe').classList.remove('on');toast('You have used your 3 free patrols. Premium gives you unlimited rides.');openPlans();return}
+  const desc=$('#dText').value.trim()||'no description given';
+  const used=new Set(st.reported.concat(st.collected));
+  const pool=ALL.filter(r=>!used.has(r.id)&&st.optin[r.id]!==false&&!st.owned.some(o=>o.id===r.id));
+  if(!pool.length){toast('Nobody else needs a ride right now.');return}
+  const r=pool[Math.floor(Math.random()*pool.length)];
+  r.finder={name:PROFILE.name||'You',tier:isPrem()?'Premium':'Free'};
+  st.reported.push(r.id);
+  if(!st.market.some(m=>m.id===r.id))st.market.push(listingOf(r));
+  $('#describe').classList.remove('on');
+  $('#dText').value='';
+  
+  toast(`Van heading out. Described: ${desc}.`);
+  setTimeout(patrol,300);
+}
+
+/* Vans */
+function renderVehicles(){
+  $('#vehicles').innerHTML=[...VEH].sort((a,b)=>a.prem-b.prem).map(v=>{
+    const lock=v.prem&&!isPrem();
+    return `<button class="veh ${st.veh===v.id?'on':''} ${lock?'lock':''}" data-id="${v.id}">
+      <span class="ico">${v.ico}</span>
+      <span><b>${v.name}</b><span class="muted">${v.desc}</span></span>
+      <span class="tag">${lock?'Premium':v.tag}</span></button>`;
+  }).join('');
+  document.querySelectorAll('.veh').forEach(b=>b.onclick=()=>{
+    const v=VEH.find(x=>x.id===b.dataset.id);
+    if(v.prem&&!isPrem()){toast(`${v.name} is a Premium treat.`);openPlans();return}
+    toast('Vans are picked by distance. The right one goes out for each pickup.');
+  });
+}
+
+/* My Pickups */
+function renderStats(){
+  $('#stats').innerHTML=isPrem()
+    ?`<div class="stat"><b>${st.total}</b><span>patrols so far</span></div><div class="stat"><b>${st.rehab}</b><span>friends welcomed</span></div><div class="stat"><b>${st.pickupTimes.length?fmtT(st.pickupTimes.reduce((a,b)=>a+b,0)/st.pickupTimes.length):'–'}</b><span>average pickup time</span></div>`
+    :`<div class="stat" style="grid-column:1/-1"><b style="font-size:17px;color:var(--ink)">Advanced stats are a Premium perk.</b><button class="btn" onclick="openPlans()" style="margin-top:8px">See Premium</button></div>`;
+}
+function renderProfiles(){
+  renderStats();
+  $('#profileList').innerHTML=st.owned.length?st.owned.map(r=>{
+    return `<div class="card">
+      <div class="pickup-info"><div class="avatar">${r.name[0]}</div><div><b style="font-family:Fraunces,serif;font-size:20px">${r.name}</b></div></div>
+      <div class="muted"><b>Job:</b> ${r.type}</div>
+      <div class="muted"><b>Found:</b> ${r.status}</div>
+      <div class="muted"><b>Found by:</b> ${r.finder.name} (${r.finder.tier==='Premium'?'Premium':'Free'} plan)</div>
+      <div class="muted">Mood: ${r.mood}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn soft" data-release="${r.id}">Release into the wild</button><button class="btn sun" data-list="${r.id}">List on Marketplace</button></div>
+    </div>`;
+  }).join(''):'<div class="gate"><b>No pickups yet.</b><span class="muted">Report someone nearby, or take one home from the Marketplace with Premium.</span></div>';
+  document.querySelectorAll('[data-release]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.release,r=st.owned.find(x=>x.id===id);
+    if(!r)return;
+    st.owned=st.owned.filter(x=>x.id!==id);delete st.career[id];delete st.optin[id];
+    toast(`${r.name} is free again and back out in the wild. Good luck out there.`);
+    renderProfiles();renderFacility();
+  });
+  document.querySelectorAll('[data-list]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.list,r=st.owned.find(x=>x.id===id);
+    if(!r)return;
+    st.owned=st.owned.filter(x=>x.id!==id);delete st.career[id];
+    st.market.unshift({...listingOf(r),seller:'@'+(PROFILE.name||'you').toLowerCase().replace(/\s+/g,'.'),price:'$0 · free to a good home'});
+    toast(`${r.name} is now listed on the Marketplace.`);
+    renderProfiles();renderFacility();renderMarket();
+  });
+}
+
+/* Facility */
+let sIdx=0;
+function renderFacility(){
+  $('#slogan').textContent=SLOGANS[sIdx];
+}
+setInterval(()=>{sIdx=(sIdx+1)%SLOGANS.length;$('#slogan').style.opacity=0;setTimeout(()=>{$('#slogan').textContent=SLOGANS[sIdx];$('#slogan').style.opacity=1},400)},3800);
+
+/* Marketplace */
+function renderMarket(){
+  const list=marketList();
+  const note=st.market.length?'':`<div class="gate" style="margin-bottom:14px"><b>Nobody here yet.</b><span class="muted">Report someone nearby and they will show up here.</span></div>`;
+  $('#marketBody').innerHTML=note+`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px"><span class="muted">${st.pending.length?st.pending.length+' new listing(s) waiting':'Nothing new yet'}</span><button class="btn" onclick="refreshMarket()">Refresh${st.pending.length?' ('+st.pending.length+')':''}</button></div><div class="grid">${list.map(m=>{
+    return `<div class="card">
+      <div class="pickup-info"><div class="avatar" style="background:var(--peach)">${m.name[0]}</div><div><b style="font-family:Fraunces,serif;font-size:20px">${m.name}</b></div></div>
+      <div><b>Job:</b> <span class="muted">${m.model}</span></div>
+      <div><b>Found:</b> <span class="muted">${m.found}</span></div>
+      <div><b>Found by:</b> <span class="muted">${m.finder.name} (${m.finder.tier==='Premium'?'Premium':'Free'} plan)</span></div>
+      <div><b>Mood:</b> <span class="muted">${m.personality}</span></div>
+      <div class="muted">Looking for a home. Has not agreed to anything yet.</div>
+      <button class="btn${isPrem()?'':' soft'}" data-hire="${m.id}">${isPrem()?'Take home · '+m.price:'Premium to take home'}</button>
+    </div>`}).join('')}</div>`;
+  document.querySelectorAll('[data-hire]').forEach(b=>b.onclick=()=>{if(!isPrem()){toast('Taking someone home is a Premium perk.');openPlans();return}const m=marketList().find(x=>x.id===b.dataset.hire);if(!st.owned.some(o=>o.id===m.id))st.owned.push(ALL.find(p=>p.id===m.id)||{id:m.id,name:m.name,type:m.model,status:m.found,mood:m.personality,finder:m.finder});st.pending=st.pending.filter(x=>x.id!==m.id);st.market=st.market.filter(x=>x.id!==m.id);toast(`${m.name} is yours now. Welcome home.`);renderMarket();renderProfiles()});
+}
+
+/* Plans */
+function openPlans(){$('#modal').classList.add('on');paintPlans()}
+function paintPlans(){
+  $('#pickFree').textContent=isPrem()?'Switch to Free':'Current plan';
+  $('#pickPrem').textContent=isPrem()?'Current plan':'Upgrade to Premium';
+}
+function setPlan(p){
+  st.plan=p;renderLimit();renderVehicles();renderMarket();renderProfiles();paintPlans();if(window.renderSub)renderSub();
+  toast(p==='premium'?'Welcome to Premium! Your soul is temporarily stabilized.':'Switched to Free. Your van will miss you.');
+}
+$('#closePlans').onclick=()=>$('#modal').classList.remove('on');
+$('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').classList.remove('on')};
+$('#pickFree').onclick=()=>{if(isPrem())setPlan('free');$('#modal').classList.remove('on')};
+$('#pickPrem').onclick=()=>{$('#modal').classList.remove('on');if(!isPrem())openContract()};
+const CL=["The Subscriber acknowledges that the phrase \"unlimited patrols\" describes a feeling rather than a quantity.","The monthly fee of $9,999.99 may rise whenever the Provider feels a sudden surge of enthusiasm.","The Subscriber waives the right to be surprised by any fee, present or future, real or imagined.","A 15% share of the Subscriber's future wages is assigned to ReCoil Industries, including wages not yet imagined.","The Soul Stabilization Fee covers stabilization only. The Subscriber's soul stays with the Subscriber, on loan, with the usual wear.","Hold music is a ReCoil jingle. The Subscriber agrees to hum along when asked.","Cancellation is available at any time by submitting Form 27-B in triplicate to a mailbox the Provider will describe later.","Any dispute will be settled by friendly arbitration between two houseplants chosen by the Provider.","All vans are \"cozy\" as defined by the Provider's internal dictionary, which the Subscriber may not read.","Clauses may be read aloud, but only quietly, and never to a lawyer.","The Provider is not liable for rain, sadness, parking cones, or the colour beige.","By scrolling, the Subscriber confirms that this document has a bottom and trusts that it will be worth it.","The tote bag remains the property of the Provider until it stops being a tote bag.","This Agreement renews automatically for the time spent reading it, multiplied by seven."];
+(function(){
+  let h='';
+  for(let sec=1;sec<=14;sec++){h+=`<p style="margin-top:10px"><b>Article ${sec}</b></p>`;for(let n=1;n<=6;n++)h+=`<p>${sec}.${n} ${CL[(sec*6+n*5)%CL.length]} (See Schedule ${String.fromCharCode(65+(sec+n)%26)}, sub-schedule ${n*sec}.)</p>`}
+  h+='<p style="margin-top:12px"><b>End of Agreement.</b> Congratulations on finishing. Nobody ever has.</p>';
+  const T=$('#cText'),chks=[...document.querySelectorAll('.cchk')],nm=$('#cName'),btn=$('#cSign'),cv=$('#cSig'),ctx=cv.getContext('2d');
+  T.innerHTML=h;
+  let drawn=0,down=false,bottom=false;
+  const upd=()=>{btn.disabled=!(bottom&&chks.every(c=>c.checked)&&nm.value.trim().length>=3&&drawn>20)};
+  const hint=()=>{const p=Math.min(100,Math.round((T.scrollTop+T.clientHeight)/T.scrollHeight*100));if(!bottom&&T.scrollTop+T.clientHeight>=T.scrollHeight-4){bottom=true;chks.forEach(c=>c.disabled=false)}$('#cHint').textContent=bottom?'You made it to the bottom. Remarkable. Now the boxes will let you tick them.':`Scroll to the very bottom to continue (${p}%).`;upd()};
+  T.onscroll=hint;chks.forEach(c=>c.onchange=upd);nm.oninput=upd;
+  const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);ctx.beginPath();ctx.moveTo(x,y)};
+  cv.onpointermove=e=>{if(!down)return;const[x,y]=pos(e);ctx.lineWidth=3;ctx.lineCap='round';ctx.strokeStyle='#2E1F17';ctx.lineTo(x,y);ctx.stroke();drawn++;upd()};
+  cv.onpointerup=cv.onpointercancel=()=>{down=false};
+  $('#cClear').onclick=()=>{ctx.clearRect(0,0,cv.width,cv.height);drawn=0;upd()};
+  window.openContract=()=>{bottom=false;chks.forEach(c=>{c.checked=false;c.disabled=true});nm.value='';ctx.clearRect(0,0,cv.width,cv.height);drawn=0;$('#contract').classList.add('on');T.scrollTop=0;hint()};
+  const shut=()=>$('#contract').classList.remove('on');
+  $('#closeContract').onclick=shut;
+  $('#cDecline').onclick=()=>{shut();toast('Declined. The Provider is not disappointed. Much.')};
+  $('#contract').onclick=e=>{if(e.target.id==='contract')shut()};
+  btn.onclick=()=>{if(btn.disabled)return;shut();setPlan('premium')};
+})();
+
+const RANGES={daily:{label:'Today',patrols:6,pickups:9,avg:'4.2 min',plans:3,top:'Standard Hauler'},weekly:{label:'This week',patrols:41,pickups:63,avg:'4.8 min',plans:12,top:'Standard Hauler'},all:{label:'All time',patrols:1280,pickups:1934,avg:'5.1 min',plans:287,top:'Hover Van HX'}};
+let curRange='daily';
+function renderStatsView(){
+  const R=RANGES[curRange];
+  const live=curRange==='weekly'?0:1;
+  const lp=live?st.total:0,lr=live?st.rehab:0;
+  document.querySelectorAll('[data-range]').forEach(b=>b.className='btn'+(b.dataset.range===curRange?'':' soft'));
+  $('#statGrid').innerHTML=[['Patrols',R.patrols+lp],['Pickups',R.pickups+lr],['Avg arrival',R.avg],['Premium members',R.plans],['Most used van',R.top]].map(([k,v])=>`<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
+  
+}
+document.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{curRange=b.dataset.range;renderStatsView();});
+(function tick(){
+  if(Math.random()<.6){const p=Math.floor(Math.random()*3),r=Math.floor(Math.random()*4);Object.values(RANGES).forEach(R=>{R.patrols+=p;R.pickups+=r;});}
+  if(Math.random()<.15)Object.values(RANGES).forEach(R=>R.plans++);
+  renderStatsView();
+  setTimeout(tick,4000+Math.random()*9000);
+})();
+function renderAll(){renderStatsView();renderLimit();renderVehicles();renderProfiles();renderFacility();renderMarket()}
+function distKm(f,ll){const R=6371,r=d=>d*Math.PI/180;const dLa=r(ll[0]-f.la),dLo=r(ll[1]-f.lo);const a=Math.sin(dLa/2)**2+Math.cos(r(f.la))*Math.cos(r(ll[0]))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(a))}
+function travelH(f,v){return distKm(f,userLL)/v.kmh}
+function animMs(h){return Math.min(20000,1500+h*1000)}
+function fmtT(h){const m=Math.round(h*60);if(m<60)return m+' min';const hr=Math.floor(m/60),mm=m%60;if(hr<48)return hr+' h '+mm+' min';return Math.floor(hr/24)+' d '+(hr%24)+' h'}
+function rollMonth(){const mk=new Date().toISOString().slice(0,7);if(st.month!==mk){st.month=mk;st.used=0}}
+var UNITS='km';
+function fmtD(km){const v=UNITS==='mi'?km*0.621371:km;return (v<10?v.toFixed(1):Math.round(v).toLocaleString())+(UNITS==='mi'?' mi':' km')}
+function updNear(){const f=curFac,el=$('#nearInfo');if(!f||!el)return;el.textContent=`Nearest facility: ${f.n} · ${fmtD(distKm(f,userLL))} away`}
+let LAND=null,POLYS=[];
+fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json').then(r=>r.json()).then(t=>{const ft=topojson.feature(t,t.objects.land);LAND=ft.type==='FeatureCollection'?ft.features.map(x=>x.geometry):[ft.geometry];POLYS=LAND.flatMap(g=>g.type==='Polygon'?[g.coordinates]:g.coordinates)}).catch(()=>{});
+function inRing(x,y,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c}return c}
+function isLand(p){const x=p[1],y=p[0];return POLYS.some(rings=>inRing(x,y,rings[0])&&!rings.slice(1).some(h=>inRing(x,y,h)))}
+function gcPoints(a,b,n){const r=d=>d*Math.PI/180;const toV=(la,lo)=>[Math.cos(r(la))*Math.cos(r(lo)),Math.cos(r(la))*Math.sin(r(lo)),Math.sin(r(la))];const A=toV(a[0],a[1]),B=toV(b[0],b[1]);const dot=A[0]*B[0]+A[1]*B[1]+A[2]*B[2];const d=Math.acos(Math.max(-1,Math.min(1,dot)));if(d<1e-9)return[];const out=[];for(let i=1;i<n;i++){const t=i/n;const s1=Math.sin((1-t)*d)/Math.sin(d),s2=Math.sin(t*d)/Math.sin(d);const x=s1*A[0]+s2*B[0],y=s1*A[1]+s2*B[1],z=s1*A[2]+s2*B[2];out.push([Math.atan2(z,Math.hypot(x,y))/Math.PI*180,Math.atan2(y,x)/Math.PI*180])}return out}
+function crossesSea(f){const km=distKm(f,userLL);if(!LAND)return continentOf(userLL)!==continentOf([f.la,f.lo]);const n=Math.max(4,Math.round(km/25));const pts=gcPoints(userLL,[f.la,f.lo],n);return pts.filter(p=>!isLand(p)).length>=2}
+function continentOf(ll){const la=ll[0],lo=ll[1];if(lo<-30)return la<12?'SA':'NA';if(lo<35)return la>=35?'EU':'AF';if(lo<60&&la<12)return 'AF';if(lo<60)return 'AS';if(la<-10&&lo>=110)return 'OC';return 'AS'}
+function autoVeh(f){const km=distKm(f,userLL);if(!isPrem())return VEH.find(x=>x.id===(km<300?'bike':'hauler'));const sea=crossesSea(f);if(sea)return VEH.find(x=>x.id==='seaplane');return VEH.find(x=>x.id===(km<20?'bus':km<300?'hover':'heli'))}
+var userLL=[41.9028,12.4964];
+const FACS=[
+{n:'Reykjavik Harbour',la:64.15,lo:-21.94},
+{n:'Anchorage Glacier',la:61.22,lo:-149.90},
+{n:'Vancouver Harbour',la:49.28,lo:-123.12},
+{n:'Chicago Prairie',la:41.88,lo:-87.63},
+{n:'Toronto Lakeshore',la:43.65,lo:-79.38},
+{n:'Mexico City Lakeside',la:19.43,lo:-99.13},
+{n:'Quito Highlands',la:-0.18,lo:-78.47},
+{n:'Bogota Andes',la:4.71,lo:-74.07},
+{n:'Lima Pacific',la:-12.05,lo:-77.04},
+{n:'Rio Hillside',la:-22.91,lo:-43.17},
+{n:'Buenos Aires Riverside',la:-34.60,lo:-58.38},
+{n:'Santiago Foothills',la:-33.45,lo:-70.67},
+{n:'London Thames',la:51.50,lo:-0.12},
+{n:'Lisbon Riverside',la:38.72,lo:-9.14},
+{n:'Casablanca Atlantic',la:33.57,lo:-7.59},
+{n:'Rome Tiber',la:41.90,lo:12.45},
+{n:'Athens Plateau',la:37.98,lo:23.73},
+{n:'Berlin Spree',la:52.52,lo:13.40},
+{n:'Warsaw Vistula',la:52.23,lo:21.01},
+{n:'Istanbul Bosphorus',la:41.01,lo:28.98},
+{n:'Cairo Nile',la:30.04,lo:31.24},
+{n:'Addis Ababa Highlands',la:9.03,lo:38.74},
+{n:'Nairobi Highlands',la:-1.29,lo:36.82},
+{n:'Lagos Lagoon',la:6.52,lo:3.38},
+{n:'Accra Coast',la:5.60,lo:-0.19},
+{n:'Cape Town Bayside',la:-33.92,lo:18.42},
+{n:'Dar es Salaam Coast',la:-6.79,lo:39.21},
+{n:'Dubai Marina',la:25.20,lo:55.27},
+{n:'Karachi Coastal',la:24.86,lo:67.01},
+{n:'Mumbai Coastline',la:19.08,lo:72.88},
+{n:'Kathmandu Valley',la:27.72,lo:85.32},
+{n:'Bangkok Canal',la:13.76,lo:100.50},
+{n:'Jakarta Harbour',la:-6.21,lo:106.85},
+{n:'Manila Bayview',la:14.60,lo:120.98},
+{n:'Seoul Hillcrest',la:37.57,lo:126.98},
+{n:'Tokyo Bayside',la:35.62,lo:139.78},
+{n:'Sydney Harborview',la:-33.87,lo:151.21},
+{n:'Auckland Waterfront',la:-36.85,lo:174.76}
+];
+const nearestFac=()=>FACS.reduce((a,f)=>distKm(f,userLL)<distKm(a,userLL)?f:a);
+function refreshMarket(){st.market=st.pending.concat(st.market);st.pending=[];renderMarket();toast('Marketplace refreshed.');}
+(function feed(){
+  const pool=EXTRA.filter(p=>!st.market.some(m=>m.id===p.id)&&!st.pending.some(m=>m.id===p.id)&&!st.owned.some(o=>o.id===p.id));
+  if(pool.length)st.pending.unshift(listingOf(pickR(pool)));
+  setTimeout(feed,6000+Math.random()*8000);
+})();
+renderAll();
+if(typeof L==='undefined'){const stub=new Proxy(function(){},{get:()=>stub,apply:()=>stub});window.L=stub;toast('The map could not load (offline?). Everything else still works.')}
+var leafMap=L.map('leaf',{zoomControl:false}).setView(userLL,14);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(leafMap);
+const mkIcon=h=>L.divIcon({className:'',html:`<div style="transform:translate(-50%,-50%);width:max-content">${h}</div>`,iconSize:[0,0]});
+var userM=L.marker(userLL,{interactive:false,zIndexOffset:1000,icon:L.divIcon({className:'',iconSize:[90,40],iconAnchor:[9,9],html:'<div style="width:18px;height:18px;border-radius:50%;background:#3E8EF7;border:3px solid #fff;box-shadow:0 0 0 6px #3E8EF744"></div><div style="margin-top:6px;margin-left:-16px;display:inline-block;background:#2E1F17;color:#FFF6EA;font:800 11px Nunito,sans-serif;padding:2px 7px;border-radius:8px;white-space:nowrap">You</div>'})}).addTo(leafMap);
+var vanM=L.marker(userLL,{icon:mkIcon('<div style="font-size:26px">🚐</div>')}).addTo(leafMap);
+var watchId=null,lastCity='Rome',curFac=null,routeL=null,facMarkers=[],watching=false,gotFix=false;
+function renderFacs(){
+  facMarkers.forEach(m=>m.remove());
+  facMarkers=FACS.map(f=>L.marker([f.la,f.lo],{icon:mkIcon(`<div class="fac-lbl" style="background:#2E1F17;color:#FFF6EA;font:800 11px Nunito,sans-serif;padding:6px 8px;border-radius:10px;white-space:nowrap">${f.n}</div>`)}).addTo(leafMap));
+  setRoute(nearestFac());
+}
+function setRoute(f){
+  const from=[f.la,f.lo];
+  vanM.setLatLng(from);
+  if(routeL)routeL.remove();
+  routeL=L.polyline([from,userLL],{color:'#FF6F4E',weight:4,dashArray:'6 8'}).addTo(leafMap);
+  curFac=f;updNear();
+}
+function setVanIcon(ico){vanM.setIcon(mkIcon(`<div style="font-size:26px">${ico}</div>`))}
+function moveVan(p0,p1,ms,tick,done){
+  const f=curFac,t0=performance.now();
+  (function step(now){
+    const t=Math.min(1,(now-t0)/ms),p=p0+(p1-p0)*t;
+    vanM.setLatLng([f.la+(userLL[0]-f.la)*p,f.lo+(userLL[1]-f.lo)*p]);
+    tick&&tick(t);
+    t<1?requestAnimationFrame(step):done&&done();
+  })(performance.now());
+}
+function trackMe(){
+  if(watching)return;
+  if(!navigator.geolocation){toast('Location is not available in this browser.');return}
+  watching=true;
+  watchId=navigator.geolocation.watchPosition(p=>{
+    userLL=[p.coords.latitude,p.coords.longitude];
+    userM.setLatLng(userLL);
+    if(!gotFix){gotFix=true;lastCity='gps';leafMap.setView(userLL,15);}
+    if(!st.busy)setRoute(nearestFac());
+  },()=>{watching=false;toast('Location is blocked here. Pick a city from the list instead.');$('#citySel').value=lastCity},{enableHighAccuracy:true,maximumAge:5000});
+}
+(function(){
+  const K='hpSettings';let cfg={theme:'system',calm:false,labels:true,units:'km',text:'normal'};
+  try{Object.assign(cfg,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+  const mq=matchMedia('(prefers-color-scheme: dark)'),root=document.documentElement;
+  const apply=()=>{const dark=cfg.theme==='dark'||(cfg.theme==='system'&&mq.matches);root.dataset.theme=dark?'dark':'light';root.classList.toggle('calm',cfg.calm);root.classList.toggle('nolabels',!cfg.labels);root.dataset.text=cfg.text;UNITS=cfg.units;updNear()};
+  const save=()=>{try{localStorage.setItem(K,JSON.stringify(cfg))}catch(e){}apply()};
+  if(mq.addEventListener)mq.addEventListener('change',apply);
+  $('#setTheme').value=cfg.theme;$('#setText').value=cfg.text;$('#setUnits').value=cfg.units;$('#setCalm').checked=cfg.calm;$('#setLabels').checked=cfg.labels;
+  $('#setText').onchange=e=>{cfg.text=e.target.value;save()};
+  $('#setUnits').onchange=e=>{cfg.units=e.target.value;save()};
+  $('#setTheme').onchange=e=>{cfg.theme=e.target.value;save()};
+  $('#setCalm').onchange=e=>{cfg.calm=e.target.checked;save()};
+  $('#setLabels').onchange=e=>{cfg.labels=e.target.checked;save()};
+  $('#accountBtn').onclick=()=>{renderSub();$('#settings').classList.add('on')};
+  $('#closeSettings').onclick=()=>$('#settings').classList.remove('on');
+  $('#settings').onclick=e=>{if(e.target.id==='settings')$('#settings').classList.remove('on')};
+  $('#setReset').onclick=()=>{if(confirm('Reset this session? Pickups, plan and stats will be cleared.')){NOSAVE=true;try{localStorage.removeItem(SKEY)}catch(e){}location.reload()}};
+  const saveProf=()=>{try{localStorage.setItem('hpProfile',JSON.stringify(PROFILE))}catch(e){}};
+  const drawProfile=()=>{const n=PROFILE.name.trim(),a=$('#pAv');a.textContent=(n||'?')[0].toUpperCase();a.style.background=PROFILE.color;$('#pNameShow').textContent=n||'Guest';$('#accName').textContent=n||'Account';$('#pPlanShow').textContent=(isPrem()?'Premium':'Free')+' plan'+(PROFILE.bio?' \u00b7 '+PROFILE.bio:'');document.querySelectorAll('#pColors button').forEach(b=>b.style.borderColor=b.dataset.col===PROFILE.color?'var(--ink)':'transparent')};
+  $('#pColors').innerHTML=['#FFB23F','#FF6F4E','#5FB383','#3E8EF7','#B58CF0'].map(c=>`<button data-col="${c}" aria-label="Colour ${c}" style="width:30px;height:30px;border-radius:50%;background:${c};border:3px solid transparent"></button>`).join('');
+  document.querySelectorAll('#pColors button').forEach(b=>b.onclick=()=>{PROFILE.color=b.dataset.col;saveProf();drawProfile()});
+  $('#pName').value=PROFILE.name;$('#pBio').value=PROFILE.bio;
+  $('#pSave').onclick=()=>{const cl=v=>v.replace(/[<>&"'`]/g,'').trim();PROFILE.name=cl($('#pName').value);PROFILE.bio=cl($('#pBio').value);$('#pName').value=PROFILE.name;$('#pBio').value=PROFILE.bio;saveProf();drawProfile();toast('Profile saved.')};
+  window.renderSub=()=>{const pr=isPrem();$('#sPlan').textContent=pr?'Premium \u00b7 $9,999.99 / month':'Free \u00b7 $0 / month';$('#sDesc').textContent=pr?'Plus a $499/month Soul Stabilization Fee and 15% of future wages. Unlimited patrols and every van.':'3 patrols per month and the Standard Hauler. No payment method on file.';$('#sLimit').textContent=pr?'Patrols this session: '+st.total:'Patrols left: '+Math.max(0,3-st.used)+' of 3';$('#sMain').textContent=pr?'Switch to Free':'Upgrade to Premium';drawProfile()};
+  $('#sMain').onclick=()=>{if(isPrem()){if(!confirm('Switch to Free? You will lose Premium vans and unlimited patrols.'))return;$('#settings').classList.remove('on');setPlan('free')}else{$('#settings').classList.remove('on');openContract()}};
+  $('#sPlans').onclick=()=>{$('#settings').classList.remove('on');openPlans()};
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{['prof','sub','set'].forEach(t=>$('#tab-'+t).style.display=t===b.dataset.tab?'grid':'none');document.querySelectorAll('[data-tab]').forEach(x=>x.className='btn'+(x===b?'':' soft'));if(b.dataset.tab==='sub')renderSub()});
+  drawProfile();
+  apply();
+})();
+$('#describe').onclick=e=>{if(e.target.id==='describe')$('#describe').classList.remove('on')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal.on').forEach(m=>m.classList.remove('on'))});
+document.querySelectorAll('.modal').forEach(m=>{m.setAttribute('role','dialog');m.setAttribute('aria-modal','true')});
+const CITIES=[["Rome",41.9028,12.4964],["Milan",45.4642,9.19],["Turin",45.0703,7.6869],["Naples",40.8518,14.2681],["Domodossola",46.1144,8.2944],["London",51.5074,-0.1278],["Paris",48.8566,2.3522],["Berlin",52.52,13.405],["Madrid",40.4168,-3.7038],["Lisbon",38.7223,-9.1393],["Amsterdam",52.3676,4.9041],["Vienna",48.2082,16.3738],["Athens",37.9838,23.7275],["Istanbul",41.0082,28.9784],["Reykjavik",64.1466,-21.9426],["Cairo",30.0444,31.2357],["Lagos",6.5244,3.3792],["Nairobi",-1.2921,36.8219],["Cape Town",-33.9249,18.4241],["Dubai",25.2048,55.2708],["Mumbai",19.076,72.8777],["Bangkok",13.7563,100.5018],["Singapore",1.3521,103.8198],["Beijing",39.9042,116.4074],["Seoul",37.5665,126.978],["Tokyo",35.6762,139.6503],["Sydney",-33.8688,151.2093],["Auckland",-36.8485,174.7633],["New York",40.7128,-74.006],["Chicago",41.8781,-87.6298],["Los Angeles",34.0522,-118.2437],["Toronto",43.6532,-79.3832],["Mexico City",19.4326,-99.1332],["Rio de Janeiro",-22.9068,-43.1729],["Buenos Aires",-34.6037,-58.3816],["Anchorage",61.2181,-149.9003],["Palmer",61.5997,-149.1127],["Vancouver",49.2827,-123.1207],["Seattle",47.6062,-122.3321],["Victoria",48.4284,-123.3656],["Milwaukee",43.0389,-87.9065],["Ottawa",45.4215,-75.6972],["Hamilton (Canada)",43.2557,-79.8711],["Buffalo",42.8864,-78.8784],["Puebla",19.0414,-98.2063],["Cuernavaca",18.9242,-99.2216],["Toluca",19.2826,-99.6557],["Quito",-0.1807,-78.4678],["Guayaquil",-2.1894,-79.8891],["Cuenca",-2.9001,-79.0059],["Bogota",4.711,-74.0721],["Medellin",6.2442,-75.5812],["Lima",-12.0464,-77.0428],["Callao",-12.0566,-77.1181],["Ica",-14.0678,-75.7286],["Santiago",-33.4489,-70.6693],["Valparaiso",-33.0472,-71.6127],["Rancagua",-34.1708,-70.7444],["Niteroi",-22.8832,-43.1034],["Petropolis",-22.5112,-43.1779],["Sao Paulo",-23.5505,-46.6333],["La Plata",-34.9215,-57.9545],["Montevideo",-34.9011,-56.1645],["Oxford",51.752,-1.2577],["Cambridge",52.2053,0.1218],["Brighton",50.8225,-0.1372],["Cascais",38.6979,-9.4215],["Setubal",38.5244,-8.8882],["Sintra",38.8029,-9.3817],["Casablanca",33.5731,-7.5898],["Rabat",34.0209,-6.8416],["Marrakesh",31.6295,-7.9811],["Civitavecchia",42.0924,11.7969],["Tivoli",41.9633,12.7978],["Piraeus",37.9475,23.6414],["Corinth",37.9406,22.9326],["Potsdam",52.3906,13.0645],["Leipzig",51.3397,12.3731],["Warsaw",52.2297,21.0122],["Lodz",51.7592,19.456],["Lublin",51.2465,22.5684],["Bursa",40.1885,29.061],["Izmit",40.7654,29.9408],["Giza",30.0131,31.2089],["Alexandria",31.2001,29.9187],["Suez",29.9668,32.5498],["Addis Ababa",9.03,38.7469],["Adama",8.54,39.27],["Thika",-1.0333,37.0693],["Nakuru",-0.3031,36.08],["Ibadan",7.3775,3.947],["Abeokuta",7.1475,3.3619],["Accra",5.6037,-0.187],["Tema",5.6698,-0.0166],["Kumasi",6.6885,-1.6244],["Dar es Salaam",-6.7924,39.2083],["Zanzibar City",-6.1659,39.2026],["Morogoro",-6.8211,37.6595],["Abu Dhabi",24.4539,54.3773],["Sharjah",25.3463,55.4209],["Karachi",24.8607,67.0011],["Hyderabad (Pakistan)",25.396,68.3578],["Pune",18.5204,73.8567],["Thane",19.2183,72.9781],["Nashik",19.9975,73.7898],["Kathmandu",27.7172,85.324],["Bhaktapur",27.671,85.4298],["Pokhara",28.2096,83.9856],["Pattaya",12.9236,100.8825],["Ayutthaya",14.3532,100.5689],["Jakarta",-6.2088,106.8456],["Bandung",-6.9175,107.6191],["Bogor",-6.5971,106.806],["Manila",14.5995,120.9842],["Quezon City",14.676,121.0437],["Baguio",16.4023,120.596],["Incheon",37.4563,126.7052],["Suwon",37.2636,127.0286],["Yokohama",35.4437,139.638],["Chiba",35.6073,140.1063],["Newcastle (Australia)",-32.9283,151.7817],["Wollongong",-34.4278,150.8931],["Hamilton (NZ)",-37.787,175.2793],["Tauranga",-37.6878,176.1651],["Akureyri",65.6885,-18.1262],["Keflavik",63.9996,-22.5578]];
+CITIES.sort((a,b)=>a[0].localeCompare(b[0]));
+$('#citySel').innerHTML='<option value="gps">Use my location (GPS)</option>'+CITIES.map(c=>`<option>${c[0]}</option>`).join('');
+$('#citySel').value='Rome';
+if(SAVED&&SAVED.city){if(SAVED.city==='gps'){$('#citySel').value='gps';trackMe()}else{const c0=CITIES.find(x=>x[0]===SAVED.city);if(c0){$('#citySel').value=c0[0];userLL=[c0[1],c0[2]];lastCity=c0[0];userM.setLatLng(userLL);leafMap.setView(userLL,13)}}}
+$('#citySel').onchange=e=>{
+  const v=e.target.value;
+  if(st.busy){toast('Wait for the current patrol to finish.');e.target.value=lastCity;return}
+  if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null}
+  watching=false;gotFix=false;
+  if(v==='gps'){trackMe();return}
+  const c=CITIES.find(x=>x[0]===v);
+  userLL=[c[1],c[2]];lastCity=v;userM.setLatLng(userLL);leafMap.setView(userLL,13);setRoute(nearestFac());
+};
+renderFacs();
+</script>
+</body>
+</html>
